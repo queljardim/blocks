@@ -44,21 +44,32 @@ class BlockPuzzleSearchSpace(SearchSpace):
         bool
             True iff the state is a final state
         """
-
-        #east adds one to coordinate x
-        #west subtracts one
-        #north adds one to middle
-        #for final state, compare coordinates (x,y,z) such that 0 <= x <= cube_width-1, same for y and z
         directions_dict = {'E': (1, 0, 0),
                            'W': (-1, 0, 0),
                            'N': (0, 1, 0),
                            'S': (0, -1, 0),
-                           'U': (0, 0, 1)}
-        start_state = self.start_state
-        for i in range(0, state):
-            step = directions_dict[state[i]]
-            map(lambda start_state, step: start_state+step)
-        return start_state == ahhh
+                           'U': (0, 0, 1),
+                           'D': (0, 0, -1)}
+        
+        x = y = z = 0
+        visited = {(x, y, z)}
+        for direction, length in zip(state, self.intervals):
+            dx, dy, dz = directions_dict[direction]
+            for _ in range(length):
+                x += dx
+                y += dy
+                z += dz
+                if not (0 <= x < self.cube_width and
+                        0 <= y < self.cube_width and
+                        0 <= z < self.cube_width):
+                    return False
+                
+                if (x, y, z) in visited:
+                    return False
+                
+                visited.add((x,y,z))
+        return len(visited) == self.cube_width**3
+
 
     def get_successors(self, state):
         """Determines the possible successors of a state.
@@ -82,7 +93,46 @@ class BlockPuzzleSearchSpace(SearchSpace):
         list[tuple[str]]
             The list of valid successor states.
         """
-        raise NotImplementedError('Implement me!')
+        if len(state) >= len(self.intervals):
+            return []
+
+        opposites = {'E':'W','W':'E','N':'S','S':'N','U':'D','D':'U'}
+        all_dirs = ('E','W','N','S','U','D')
+        directions_dict = {'E':(1,0,0),'W':(-1,0,0),
+                        'N':(0,1,0),'S':(0,-1,0),
+                        'U':(0,0,1),'D':(0,0,-1)}
+
+        x = y = z = 0
+        for direction, length in zip(state, self.intervals[:len(state)]):#cap it so we don't look at where we haven't been yet
+            dx, dy, dz = directions_dict[direction]
+            for _ in range(length):
+                x += dx
+                y += dy
+                z += dz
+
+        valid_successors = []
+        for new_dir in all_dirs:
+            #cannot go in same or opposite dir
+            if new_dir == state[-1] or new_dir == opposites[state[-1]]:
+                continue
+
+            dx, dy, dz = directions_dict[new_dir]
+            interval_length = self.intervals[len(state)]
+
+            #still within cube?
+            new_x = x + dx * interval_length
+            new_y = y + dy * interval_length
+            new_z = z + dz * interval_length
+
+            if not (0 <= new_x < self.cube_width and
+                    0 <= new_y < self.cube_width and
+                    0 <= new_z < self.cube_width):
+                continue
+
+            valid_successors.append(state + (new_dir,))
+
+        return valid_successors
+
        
 
 def construct_search_space_for_2x2x2_puzzle():

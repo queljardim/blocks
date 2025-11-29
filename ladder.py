@@ -59,19 +59,21 @@ class WordLadderSearchSpace(SearchSpace):
         list[tuple[str]]
             The list of valid successor states.
         """
-        valid_successors = set()
-        initial_word = state[-1]
+        valid_successors = []
+        current = state[-1]
+
         for word in self.valid_words:
-            if len(word) == len(initial_word) and word != initial_word:
-                for i in range(0, len(initial_word)):
-                    in_first_half = initial_word[:i]
-                    in_second_half = initial_word[i+1:]
-                    tar_first_half = word[:i]
-                    tar_second_half = word[i+1:]
-                    if in_first_half == tar_first_half and in_second_half == tar_second_half:
-                        tupy = state + (word,)
-                        valid_successors.add(tupy)
-        return list(valid_successors)
+            if len(word) != len(current) or word == current:
+                continue
+
+            # Count differing positions
+            diff = sum(1 for a, b in zip(word, current) if a != b)
+
+            if diff == 1:
+                # Append the new word to the ladder
+                valid_successors.append(state + (word,))
+        
+        return valid_successors
 
 def word_ladder_solution(initial_word, final_word):
 
